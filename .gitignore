@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+/README.local.md
+/.just-us/
+/backups/
+/release/
+*.sqlite*
+*.pem
+*.key
+/.vercel/
+/supabase/.temp/
+/supabase/.branches/

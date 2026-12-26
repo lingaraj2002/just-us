@@ -1,0 +1,40 @@
+name: just-us
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      BLUE_HEART_PASSCODE: ${BLUE_HEART_PASSCODE:?Set the Mrs passcode}
+      RED_HEART_PASSCODE: ${RED_HEART_PASSCODE:?Set the Mr passcode}
+      JUST_US_LINK_KEY: ${JUST_US_LINK_KEY:?Run the setup script}
+    volumes:
+      - moments:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      driver: local
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      JUST_US_HOST: ${JUST_US_HOST:?Set your hostname}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    logging:
+      driver: local
+
+volumes:
+  moments:
+  certificates:
+  caddy_config:

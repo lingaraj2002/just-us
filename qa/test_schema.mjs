@@ -1,0 +1,75 @@
+// Local PostgreSQL/WASM policy checks. Supabase infrastructure is mocked.
+import {PGlite} from '@electric-sql/pglite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+await db.exec(`
+create role anon; create role authenticated;
+create schema auth; create schema storage; create schema extensions;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);
+create function storage.foldername(name text) returns text[] language sql immutable as $$select (string_to_array(name,'/'))[1:cardinality(string_to_array(name,'/'))-1]$$;
+alter table storage.objects enable row level security;
+grant usage on schema public,auth,storage to authenticated,anon;
+grant execute on function auth.uid(),storage.foldername(text) to authenticated,anon;
+grant select,insert,delete on storage.objects to authenticated;
+create publication supabase_realtime;`);
+await db.exec(readFileSync(new URL('../supabase/schema.sql',import.meta.url),'utf8'));
+const ids=[1,2,3].map(i=>'00000000-0000-4000-8000-00000000000'+i);
+const connect = readFileSync(new URL('../supabase/connect.sql', import.meta.url), 'utf8');
+await assert.rejects(db.exec(connect), /exactly two/);
+await db.exec('rollback');
+for (const id of ids.slice(0, 2)) await db.query('insert into auth.users values($1)', [id]);
+await db.exec(connect);
+// An upgrade revokes the old invite functions even if the former grants exist.
+await db.exec(`
+create function public.create_couple(text) returns text language sql as $$select 'old'$$;
+create function public.join_couple(text,text) returns text language sql as $$select 'old'$$;
+create function public.rotate_invite() returns text language sql as $$select 'old'$$;
+grant execute on function public.create_couple(text), public.join_couple(text,text), public.rotate_invite() to authenticated;
+`);
+await db.exec(connect);
+assert.equal((await db.query('select * from public.couples')).rows.length, 1);
+const {rows:[first]} = await db.query('select couple_id from public.couple_members');
+await db.query('insert into auth.users values($1)', [ids[2]]);
+await assert.rejects(db.exec(connect), /exactly two/);
+await db.exec('rollback');
+async function as(id){await db.exec('reset role; set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);}
+async function rejects(sql,params=[]){await assert.rejects(db.query(sql,params));}
+await as(ids[0]);
+await rejects("select public.create_couple('One')");
+await rejects("select public.join_couple('One','code')");
+await rejects("select public.rotate_invite()");
+await rejects("insert into public.couple_members(couple_id,user_id,display_name) values($1,$2,'Third')",[first.couple_id,ids[2]]);
+const {rows:[st]}=await db.query("insert into public.statuses(couple_id,author_id,kind,text) values($1,$2,'message','private hello') returning id",[first.couple_id,ids[0]]);
+await db.query("insert into storage.objects(bucket_id,name) values('couple-media',$1)",[first.couple_id+'/'+ids[0]+'/test.png']);
+await rejects("insert into public.statuses(couple_id,author_id,kind,text) values($1,$2,'message','forgery')",[first.couple_id,ids[1]]);
+await rejects("insert into public.reactions values($1,$2,'❤️',now())",[st.id,ids[0]]);
+await as(ids[1]);
+assert.equal((await db.query('select * from public.statuses')).rows.length,1);
+assert.equal((await db.query('select * from storage.objects')).rows.length,1);
+await db.query("insert into public.reactions values($1,$2,'❤️',now())",[st.id,ids[1]]);
+assert.equal((await db.query("delete from public.statuses where id=$1 returning id",[st.id])).rows.length,0);
+await db.query("insert into public.statuses(couple_id,author_id,kind,text) values($1,$2,'message','from red')",[first.couple_id,ids[1]]);
+let moments = (await db.query('select * from public.latest_moments()')).rows;
+assert.equal(moments.length, 2);
+assert.deepEqual(moments.find(row => row.id === st.id).reactions, [{user_id:ids[1], emoji:'❤️'}]);
+await as(ids[0]);
+await db.query("insert into public.statuses(couple_id,author_id,kind,text,created_at) values($1,$2,'message','new message',now()+interval '1 minute')",[first.couple_id,ids[0]]);
+moments = (await db.query('select * from public.latest_moments()')).rows;
+assert.deepEqual(moments.map(row => row.text).sort(), ['from red','new message']);
+await as(ids[2]);
+assert.equal((await db.query('select * from public.latest_moments()')).rows.length, 0);
+assert.equal((await db.query('select * from public.statuses')).rows.length,0);
+assert.equal((await db.query('select * from public.reactions')).rows.length,0);
+assert.equal((await db.query('select * from storage.objects')).rows.length,0);
+await rejects("insert into public.reactions values($1,$2,'❤️',now())",[st.id,ids[2]]);
+await rejects("insert into storage.objects(bucket_id,name) values('couple-media',$1)",[first.couple_id+'/'+ids[2]+'/test.png']);
+await rejects("insert into public.statuses(couple_id,author_id,kind,text) values($1,$2,'message','forgery')",[first.couple_id,ids[2]]);
+await db.exec('reset role; set role anon');
+await rejects('select * from public.statuses');
+await rejects('select * from public.latest_moments()');
+console.log('PASS: fixed pair, partner reactions, latest per author, outsider isolation, spoofed authors denied, private storage policies, own-status deletion, auth-only RPCs.');
+await db.close();

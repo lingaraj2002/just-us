@@ -1,0 +1,17 @@
+{$JUST_US_HOST} {
+    encode zstd gzip
+    header Strict-Transport-Security "max-age=31536000"
+
+    # Keep diagnostics local. Only status uploads need large request bodies.
+    respond /api/health 404
+    @small {
+        not method PUT
+    }
+    request_body @small {
+        max_size 16KB
+    }
+    request_body {
+        max_size 12MB
+    }
+    reverse_proxy app:3000
+}

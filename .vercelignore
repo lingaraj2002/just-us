@@ -1,0 +1,16 @@
+/*
+!app/
+!lib/
+!public/
+public/*
+!public/heart-pals.webp
+!public/sky-portrait.webp
+!package.json
+!package-lock.json
+!tsconfig.json
+!next.config.ts
+!vercel.json
+**/.env*
+**/*.sqlite*
+**/*.key
+**/*.pem
