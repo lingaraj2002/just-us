@@ -13,12 +13,9 @@ async function api(path: string, options: RequestInit = {}) {
 }
 
 export async function unlock(heart: HeartColor, passcode: string): Promise<Space> {
-  // The link fragment stays out of request URLs and is sent only on login.
-  const fragment = window.location.hash.slice(1);
-  const linkKey = /^[a-f0-9]{64}$/.test(fragment) ? fragment : undefined;
   const response = await api('', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ heart, passcode, linkKey }),
+    body: JSON.stringify({ heart, passcode }),
   });
   const person: Identity = await response.json();
   const path = '?as=' + person.heart;

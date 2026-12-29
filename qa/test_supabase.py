@@ -14,9 +14,8 @@ root = Path(__file__).resolve().parents[1]
 host = urllib.parse.urlparse(os.environ['SUPABASE_URL'])
 if host.hostname != '127.0.0.1' or not os.environ.get('SUPABASE_SECRET_KEY'):
     raise RuntimeError('Run only against a disposable local Supabase project')
-key = secrets.token_hex(32)
 codes = {'Mr': '5' + str(secrets.randbelow(1000)).zfill(3), 'Mrs': '0' + str(secrets.randbelow(1000)).zfill(3)}
-env = {**os.environ, 'JUST_US_LINK_KEY': key, 'JUST_US_CLOUD': '1', 'VERCEL': '',
+env = {**os.environ, 'JUST_US_CLOUD': '1', 'VERCEL': '',
        'RED_HEART_PASSCODE': codes['Mr'], 'BLUE_HEART_PASSCODE': codes['Mrs']}
 servers = []
 urls = ['http://127.0.0.1:3021', 'http://127.0.0.1:3022']
@@ -44,12 +43,12 @@ def button(page, label):
 def login(browser, role, origin):
     page = browser.new_page(viewport={'width': 390, 'height': 844})
     page.set_default_timeout(12000)
-    page.goto(origin + '/#' + key)
+    page.goto(origin)
     page.get_by_role('radio', name=role, exact=True).check()
     page.get_by_label('Passcode', exact=True).fill(codes[role])
     button(page, 'Unlock our space').click()
     expect(page.get_by_role('tab', name='My space')).to_be_visible()
-    assert key not in page.content() and env['SUPABASE_SECRET_KEY'] not in page.content()
+    assert env['SUPABASE_SECRET_KEY'] not in page.content()
     return page
 
 
@@ -74,7 +73,7 @@ try:
         guest = p.request.new_context()
         a, b = (url + '/api/space' for url in urls)
         assert guest.get(urls[0] + '/api/health').status == 204
-        assert guest.post(a, data={'heart': 'blue', 'passcode': codes['Mrs']}).status == 403
+        assert guest.post(a, data={'heart': 'blue', 'passcode': codes['Mr']}).status == 401
         mr = login(browser, 'Mr', urls[0])
         mrs = login(browser, 'Mrs', urls[1])
         cookie = next(c for c in mr.context.cookies() if c['name'] == 'just-us-session')
@@ -135,8 +134,8 @@ try:
         assert red.delete(route).status == 204
         assert red.get(a + '?as=red').status == 401
         for i in range(6):
-            assert guest.post([a,b][i%2], data={'heart':'red','passcode':'9999','linkKey':key}).status == 401
-        assert guest.post(a, data={'heart':'red','passcode':codes['Mr'],'linkKey':key}).status == 429
+            assert guest.post([a,b][i%2], data={'heart':'red','passcode':'9999'}).status == 401
+        assert guest.post(a, data={'heart':'red','passcode':codes['Mr']}).status == 429
         browser.close()
         print('PASS: two Next instances, shared sessions and rate limit, 10 MB direct upload, both players, range, permissions, replies, import and deletion')
 finally:

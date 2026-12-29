@@ -9,9 +9,10 @@ const attempts = new Map<HeartColor, { count: number; until: number }>();
 
 function digest(token: string) {
   const settings = accessSettings();
-  if (settings.error || !settings.key) throw new Error('Missing private link key');
-  // Rotating the link or either passcode invalidates previously issued cookies.
-  return createHmac('sha256', settings.key)
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (settings.error || !secret) throw new Error('Missing server credentials');
+  // All cloud instances share this server secret. Changing either PIN also expires old sessions.
+  return createHmac('sha256', secret).update('just-us:session:v1:')
     .update(settings.codes.red + settings.codes.blue + token).digest('hex');
 }
 

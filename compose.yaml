@@ -7,7 +7,6 @@ services:
     environment:
       BLUE_HEART_PASSCODE: ${BLUE_HEART_PASSCODE:?Set the Mrs passcode}
       RED_HEART_PASSCODE: ${RED_HEART_PASSCODE:?Set the Mr passcode}
-      JUST_US_LINK_KEY: ${JUST_US_LINK_KEY:?Run the setup script}
     volumes:
       - moments:/data
     security_opt:

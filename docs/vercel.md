@@ -14,14 +14,13 @@ Open PowerShell in the project folder. Use Node.js 24 and the [Vercel CLI](https
 
 ```powershell
 npm.cmd ci
-npm.cmd run cloud:key
 npx.cmd vercel@latest login
 npx.cmd vercel@latest link
 ```
 
-Keep the **64-character value** printed by `cloud:key` in your password manager. Running it again makes a different key. Follow the sign-in prompt, select your personal account and create or select the right project. Use the current directory and Next.js defaults. Skip pulling environment variables into the workspace.
+Follow the sign-in prompt, select your personal account and create or select the right project. Use the current directory and Next.js defaults. Skip pulling environment variables into the workspace.
 
-## 3. Set the five server variables
+## 3. Set the four server variables
 
 In [Vercel](https://vercel.com/dashboard) open the linked project and go to **Settings → Environment Variables**. Set the following for **Production**. Mark secrets as sensitive. Do not add a `NEXT_PUBLIC_` prefix.
 
@@ -31,7 +30,6 @@ In [Vercel](https://vercel.com/dashboard) open the linked project and go to **Se
 | `SUPABASE_SECRET_KEY` | Supabase server secret key |
 | `RED_HEART_PASSCODE` | Mr's four digits, including any leading zero |
 | `BLUE_HEART_PASSCODE` | Mrs's four digits, different from Mr's |
-| `JUST_US_LINK_KEY` | Exactly the 64 lowercase hexadecimal characters you generated, without `#` |
 
 Keep production credentials out of preview deployments. For previews use a separate test project and separate credentials. The cloud build fails closed if required runtime settings are missing. Local development keeps SQLite unless you enable Supabase.
 
@@ -51,7 +49,7 @@ Use the stable production domain shown under **Domains**. Check readiness in Pow
 
 **204** means the server can connect to the posts table and private bucket. **503** means to check the variables, SQL and bucket, then redeploy after changes. If Vercel asks for a Vercel login, check the production domain and the project's Deployment Protection settings.
 
-Append `/#` and your saved key to the production domain. The final URL looks like `https://YOUR-APP.vercel.app/#YOUR_64_CHARACTER_KEY`. Save the complete link on both phones and send the PINs separately. The base URL alone cannot unlock either account. The key can be visible in history and synced bookmarks. If it leaks, replace it in Vercel and redeploy. Rotating the key or a PIN invalidates older sessions on the updated deployment. Retire old deployments with old credentials.
+Open `https://YOUR-APP.vercel.app/` on both phones. Select Mr (red) or Mrs (blue) and enter that person’s four-digit PIN. Anyone who knows the address can try to sign in. Each heart allows six failed attempts per minute. Keep the PINs private.
 
 Sign in on both phones. Send a photo and a video, reply, then refresh. You should need the PIN again and still see the saved posts. The server transfers photos and videos using [signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl) and [private downloads](https://supabase.com/docs/guides/storage/buckets/fundamentals). Anyone holding a signed playback URL can use it for up to 15 minutes. The service operator can read the data. This app does not provide end-to-end encryption.
 
@@ -72,6 +70,8 @@ npm.cmd run cloud:import
 The import opens the local SQLite database read-only, skips archived items and existing IDs, and preserves captions, dates and replies. It can resume after an interruption. Resolve any conflicting current message before retrying. Verify both accounts before removing the temporary credentials file. Keep an independent backup of the original data. Never upload a database or an environment file as project source.
 
 ## Maintenance
+
+If you previously used a special sign-in link, deploy the updated source and bookmark the plain production address. The old link setting is ignored and can be deleted after deployment. Both people will need to sign in again. Changing either PIN or the Supabase server secret also invalidates previous sessions on the updated deployment. Retire older deployments that still accept old credentials.
 
 - Run `npm.cmd run typecheck`, `npm.cmd run test:cloud` and `npm.cmd run build` before releasing changes. Deploy again with `npx.cmd vercel@latest --prod`. A clean source archive can be recreated with `npm.cmd run package:vercel`.
 - Use one dedicated Supabase project. The app grants no browser role database access. Only the server can issue a single-object upload or a playback URL after checking the session. Unfinished uploads older than three hours are cleaned in batches on that user's next upload.

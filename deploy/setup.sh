@@ -13,7 +13,7 @@ if ! command -v docker >/dev/null; then
   fi
   echo 'Installing Docker Engine and Compose from the official Ubuntu repository for Docker.'
   sudo apt-get update
-  sudo apt-get install -y ca-certificates curl openssl
+  sudo apt-get install -y ca-certificates curl
   sudo install -m 0755 -d /etc/apt/keyrings
   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
   sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -39,16 +39,14 @@ if [[ ! -f .env ]]; then
     echo 'Choose two different four-digit passcodes.' >&2
     exit 1
   fi
-  key=$(openssl rand -hex 32)
-  (set -C; printf 'JUST_US_HOST=%s\nRED_HEART_PASSCODE=%s\nBLUE_HEART_PASSCODE=%s\nJUST_US_LINK_KEY=%s\n' \
-    "$host" "$red" "$blue" "$key" > .env)
+  (set -C; printf 'JUST_US_HOST=%s\nRED_HEART_PASSCODE=%s\nBLUE_HEART_PASSCODE=%s\n' \
+    "$host" "$red" "$blue" > .env)
   unset red blue
 fi
 chmod 600 .env
 host=$(sed -n 's/^JUST_US_HOST=//p' .env)
-key=$(sed -n 's/^JUST_US_LINK_KEY=//p' .env)
-if [[ ! $host =~ ^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$ || ! $key =~ ^[a-f0-9]{64}$ ]]; then
-  echo 'Invalid hostname or link key in .env.' >&2
+if [[ ! $host =~ ^([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$ ]]; then
+  echo 'Invalid hostname in .env.' >&2
   exit 1
 fi
 sudo docker compose build --pull app
@@ -60,8 +58,8 @@ sudo docker compose up -d --no-build --wait --wait-timeout 150
 echo 'Waiting for HTTPS…'
 for attempt in {1..30}; do
   if curl -fs --max-time 5 --resolve "$host:443:127.0.0.1" "https://$host/" >/dev/null; then
-    echo 'Save this private link on both phones. Keep the part after #.'
-    printf 'https://%s/#%s\n' "$host" "$key"
+    echo 'Open this address on both phones.'
+    printf 'https://%s/\n' "$host"
     exit 0
   fi
   sleep 3

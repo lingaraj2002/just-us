@@ -1,6 +1,6 @@
 # Put Just Us online for two phones
 
-Both people open the same private HTTPS link in a normal browser. Mr uses the red heart and Mrs uses the blue heart. Refreshing still requires the four-digit code. No phone app, GitHub account, or separate database service is needed.
+Both people open the same HTTPS address in a normal browser. Mr uses the red heart and Mrs uses the blue heart. Refreshing still requires the four-digit code. No phone app, GitHub account, or separate database service is needed.
 
 ## 1. Get a server and a hostname
 
@@ -44,9 +44,9 @@ bash deploy/setup.sh
 
 If importing the optional snapshot, replace **only the last command** with `bash deploy/setup.sh "$HOME/initial.sqlite"`. Restoration is allowed only before a database exists. The script refuses to overwrite live data.
 
-Enter the hostname without `https://` and two different four-digit passcodes when prompted. The codes are hidden as you type. The script writes the server-only settings to `.env` with restricted permissions. [Caddy](https://caddyserver.com/docs/automatic-https) obtains and renews the certificate. Once HTTPS works, setup prints a link like `https://your-name.duckdns.org/#…`.
+Enter the hostname without `https://` and two different four-digit passcodes when prompted. The codes are hidden as you type. The script writes the server-only settings to `.env` with restricted permissions. [Caddy](https://caddyserver.com/docs/automatic-https) obtains and renews the certificate. Once HTTPS works, setup prints the address, for example `https://your-name.duckdns.org/`.
 
-**Save the entire link on both phones**, including everything after `#`. Share it privately and send passcodes separately. The plain hostname shows the login screen, but it cannot check a PIN without the private link. The [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) stays out of the initial web request. The app sends it in the HTTPS sign-in body. Treat bookmarks, synced browser history and terminal output as private. Anyone with the link can try the PINs. The server can read the posts, so this is not end-to-end encryption.
+Open that address on both phones. Anyone who knows the address can try to sign in. Keep the PINs private. Each heart allows six failed attempts per minute. The server operator can read the posts. The app does not provide end-to-end encryption.
 
 Try both logins, send a photo or message and check the reply on the other phone. Close or refresh a tab to lock it again. The VM runs independently of your PC.
 
@@ -59,7 +59,7 @@ scp -i $key "ubuntu@${vm}:just-us/backups/FILE.sqlite" "$HOME\Downloads\"
 ```
 
 - **Update** — Regenerate and upload the archive. Extract it in the same directory and rerun `bash deploy/setup.sh` without a backup argument. It reuses the settings and the `just-us_moments` volume. Update Caddy with `sudo docker compose pull caddy` before rerunning setup. Keep the Ubuntu host patched.
-- **Restore** — On a fresh VM, upload the saved snapshot as `initial.sqlite`, point DNS at the new VM, and use the first-setup import command. The new private link replaces the previous one.
-- **Lost or exposed link** — In a private SSH session run `openssl rand -hex 32`. Edit `.env` with `nano .env` and replace `JUST_US_LINK_KEY` with the new output. Change the PINs too if needed. Rerun setup. Existing sessions end when the app restarts.
-- **Troubleshoot** — Check `sudo docker compose ps`, `sudo docker compose logs --tail=40 app caddy` and `df -h`. If HTTPS is pending, verify DNS and inbound web ports, then rerun setup without importing again. Never bypass certificate warnings. Never share `.env`, the SSH key, private links, database snapshots or the output of `docker compose config`.
+- **Restore** — On a fresh VM, upload the saved snapshot as `initial.sqlite`, point DNS at the new VM, and use the first-setup import command.
+- **Change a PIN** — In a private SSH session, use `nano .env` to change the corresponding passcode. Keep the two four-digit codes different and rerun setup. Existing sessions end when the app restarts.
+- **Troubleshoot** — Check `sudo docker compose ps`, `sudo docker compose logs --tail=40 app caddy` and `df -h`. If HTTPS is pending, verify DNS and inbound web ports, then rerun setup without importing again. Never bypass certificate warnings. Never share `.env`, the SSH key, database snapshots or the output of `docker compose config`.
 - **Persistence** — Use one app container. Sessions and failed-attempt counters are in memory. Messages, statuses, media and replies are in the Docker volume. Never remove the volume or use `docker compose down -v` on the live server. Review free disk space and remove old backups only after checking an off-server copy.

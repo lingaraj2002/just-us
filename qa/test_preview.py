@@ -35,7 +35,7 @@ def start(code1, code2):
     process = subprocess.Popen(
         ['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '3012'],
         cwd=root, env={**os.environ, 'JUST_US_DATA_DIR': storage.name, 'VERCEL': '', 'JUST_US_CLOUD': '',
-                       'SUPABASE_URL': '', 'SUPABASE_SECRET_KEY': '', 'JUST_US_LINK_KEY': '', 'JUST_US_HOSTED': '',
+                       'SUPABASE_URL': '', 'SUPABASE_SECRET_KEY': '', 'JUST_US_HOSTED': '',
                        'BLUE_HEART_PASSCODE': code1, 'RED_HEART_PASSCODE': code2},
     )
     for _ in range(40):

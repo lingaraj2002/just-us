@@ -9,9 +9,8 @@ from playwright.sync_api import sync_playwright, expect
 
 root = Path(__file__).resolve().parents[1]
 name = 'just-us-test-' + secrets.token_hex(6)
-key = secrets.token_hex(32)
 codes = {'Mr': '2' + str(secrets.randbelow(1000)).zfill(3), 'Mrs': '0' + str(secrets.randbelow(1000)).zfill(3)}
-env = {**os.environ, 'JUST_US_HOST': 'localhost', 'JUST_US_LINK_KEY': key,
+env = {**os.environ, 'JUST_US_HOST': 'localhost',
        'RED_HEART_PASSCODE': codes['Mr'], 'BLUE_HEART_PASSCODE': codes['Mrs']}
 
 with tempfile.TemporaryDirectory() as directory:
@@ -44,11 +43,9 @@ with tempfile.TemporaryDirectory() as directory:
                 assert api.get(home + '/api/health').status == 404
                 assert api.get(home + '/.env').status == 404
                 assert api.get(endpoint + '?as=red').status == 401
-                for bad in [None, 'f' * 64]:
-                    assert api.post(endpoint, data={'heart': 'red', 'passcode': codes['Mr'], 'linkKey': bad}).status == 403
-                response = page.goto(home + '/#' + key)
+                assert api.post(endpoint, data={'heart': 'red', 'passcode': codes['Mrs']}).status == 401
+                response = page.goto(home)
                 assert response.headers.get('x-frame-options') == 'DENY'
-                assert key not in page.content()
                 page.get_by_role('radio', name=label, exact=True).check()
                 page.get_by_label('Passcode', exact=True).fill(codes[label])
                 page.get_by_role('button', name='Unlock our space').click()
@@ -80,6 +77,6 @@ with tempfile.TemporaryDirectory() as directory:
         compose('run', '--rm', '-T', '--no-deps', '-e', 'JUST_US_DATA_DIR=/tmp', 'app', 'sh', '-ec',
                 'node data.mjs restore && node data.mjs backup /tmp/roundtrip.sqlite && test -s /tmp/roundtrip.sqlite',
                 input=snapshot)
-        print('PASS: private link, both logins, HTTPS cookies, 10 MB upload, restart, byte ranges, backup and restore')
+        print('PASS: both logins at the root URL, HTTPS cookies, 10 MB upload, restart, byte ranges, backup and restore')
     finally:
         compose('down', '--volumes')

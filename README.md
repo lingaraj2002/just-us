@@ -1,6 +1,6 @@
 # Just Us
 
-**Vercel + Supabase** — Follow the [deployment guide](docs/vercel.md) and use [just-us.sql](supabase/just-us.sql) for a fresh Supabase project. Both people open the same private link in a browser. Run `npm run package:vercel` to create a clean source archive under `release/`. The [self-hosted Docker guide](docs/hosting.md) is still available for running a single persistent server.
+**Vercel + Supabase** — Follow the [deployment guide](docs/vercel.md) and use [just-us.sql](supabase/just-us.sql) for a fresh Supabase project. Both people open the same production URL in a browser. Run `npm run package:vercel` to create a clean source archive under `release/`. The [self-hosted Docker guide](docs/hosting.md) is still available for running a single persistent server.
 
 Just Us opens with two hearts. Choose **Mrs** (blue) or **Mr** (red) and tap your four-digit passcode on the number pad. Each digit fills one of four dots. Tap backspace to the left of 0 to correct a digit or the arrow to the right to unlock. You can also type or paste the code and press Enter. You need the code again after a refresh or when you reopen the app.
 
@@ -56,7 +56,7 @@ To change a passcode, edit its value and restart the server. Use exactly four di
 
 For local testing use separate browser profiles or a private window. Each session uses an HTTP-only cookie and expires after eight hours. Each heart gets six failed attempts per minute. The feed updates every four seconds while visible.
 
-On Vercel the two accounts share Supabase Postgres and a private Storage bucket. Login limits and session records are shared across function instances. All database and bucket credentials stay server-side. A private link and two different PINs are required. A local or Docker deployment without Supabase uses SQLite and in-memory sessions that end on server restart.
+On Vercel the two accounts share Supabase Postgres and a private Storage bucket. Login limits and session records are shared across function instances. All database and bucket credentials stay server-side. Each person signs in with their own four-digit PIN. A local or Docker deployment without Supabase uses SQLite and in-memory sessions that end on server restart.
 
 The app creates `.just-us/moments.sqlite` on the server to store posts, reactions and media. The feed starts empty. Files persist across restarts and passcode changes. Keep that directory private, backed up and outside the public web root. To use a persistent volume set the optional `JUST_US_DATA_DIR` to its private directory. Use a single Node.js server with writable, persistent storage. Ephemeral serverless hosting can lose files and sessions.
 

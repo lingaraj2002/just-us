@@ -37,9 +37,6 @@ export const POST = guarded(async request => {
 
   const access = accessSettings();
   if (access.error) return fail(access.error, 503);
-  if (access.key && !matchesSecret(body.linkKey, access.key)) {
-    return fail('Open the full private link to sign in.', 403);
-  }
   const token = randomUUID();
   const status = await startSession(heart, matchesSecret(passcode, access.codes[heart]),
     token, request.cookies.get(cookie)?.value);
@@ -49,7 +46,8 @@ export const POST = guarded(async request => {
   const response = NextResponse.json({ heart, uid: heart, partnerId, partnerName: names[partnerId], directUploads: useCloud() },
     { headers: { 'Cache-Control': 'private, no-store' } });
   response.cookies.set(cookie, token, {
-    httpOnly: true, sameSite: 'strict', secure: !!access.key || request.nextUrl.protocol === 'https:', path: cookiePath,
+    httpOnly: true, sameSite: 'strict', path: cookiePath,
+    secure: useCloud() || process.env.JUST_US_HOSTED === '1' || request.nextUrl.protocol === 'https:',
   });
   return response;
 });

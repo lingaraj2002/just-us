@@ -10,7 +10,6 @@
     "package:deploy": "node deploy/package.mjs",
     "test:schema": "node qa/test_schema.mjs",
     "package:vercel": "node deploy/package.mjs --vercel",
-    "cloud:key": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('hex'))\"",
     "test:cloud": "node qa/test_cloud_schema.mjs",
     "cloud:import": "node --env-file=.env.import.local deploy/import-sqlite.mjs --apply"
   },
